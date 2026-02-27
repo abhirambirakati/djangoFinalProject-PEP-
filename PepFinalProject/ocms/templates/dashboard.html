@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <a href="/dashboard-page/" class="active">Dashboard</a>
+        <a href="/courses-page/">Courses</a>
+        <a href="/profile-page/">Profile</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <h2 style="margin-bottom:30px;">My Enrolled Courses</h2>
+        <div class="course-grid" id="mycourses"></div>
+    </div>
+
+</div>
+
+<script>
+
+// Redirect if not logged in
+if (!localStorage.getItem("access")) {
+    window.location.href = "/";
+}
+
+// Fetch enrolled courses
+fetch("/api/my-courses/", {
+    headers: {
+        "Authorization": "Bearer " + localStorage.getItem("access")
+    }
+})
+.then(res => {
+    if (!res.ok) {
+        throw new Error("Failed to fetch enrolled courses");
+    }
+    return res.json();
+})
+.then(data => {
+
+    let enrollments = data.results ? data.results : data;
+    let container = document.getElementById("mycourses");
+
+    container.innerHTML = "";
+
+    if (!enrollments || enrollments.length === 0) {
+        container.innerHTML = `
+            <div class="card" style="text-align:center;">
+                <p><strong>No enrolled courses yet.</strong></p>
+            </div>
+        `;
+        return;
+    }
+
+    enrollments.forEach(item => {
+
+        if (!item.course_details) return;
+
+        container.innerHTML += `
+            <div class="course-card">
+                <div class="course-content">
+                    <div class="course-title">${item.course_details.title}</div>
+                    <div class="course-meta">
+                        ${item.course_details.description || ""}
+                    </div>
+                    <div class="course-meta">
+                        <strong>Level:</strong> ${item.course_details.level}
+                    </div>
+                    <div class="course-meta">
+                        <strong>Price:</strong> ₹ ${item.course_details.price}
+                    </div>
+                    <div class="course-meta">
+                        <strong>Status:</strong> ${item.status}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+})
+.catch(err => {
+    console.error(err);
+    document.getElementById("mycourses").innerHTML =
+        "<p>Something went wrong while loading courses.</p>";
+});
+
+function logout() {
+    localStorage.removeItem("access");
+    window.location.href = "/";
+}
+
+</script>
+
+</body>
+</html>

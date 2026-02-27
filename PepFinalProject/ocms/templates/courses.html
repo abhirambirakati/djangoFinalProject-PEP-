@@ -1,0 +1,127 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Courses</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <a href="/dashboard-page/">Dashboard</a>
+        <a href="/courses-page/" class="active">Courses</a>
+        <a href="/profile-page/">Profile</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+        <h1 style="margin-bottom:30px;">Our Latest Courses</h1>
+
+        <div class="course-grid" id="courses"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+if (!localStorage.getItem("access")) {
+    window.location.href = "/";
+}
+
+fetch("/api/courses/")
+.then(res => res.json())
+.then(data => {
+
+    let courses = data.results ? data.results : data;
+    let container = document.getElementById("courses");
+
+    container.innerHTML = "";
+
+    if (!courses || courses.length === 0) {
+        container.innerHTML = "<p>No courses available.</p>";
+        return;
+    }
+
+    courses.forEach(course => {
+        container.innerHTML += `
+            <div class="course-card">
+                <img src="https://source.unsplash.com/400x300/?education,learning" alt="course">
+                <div class="course-content">
+                    <div class="course-category">Skill Development</div>
+                    <div class="course-title">${course.title}</div>
+                    <div class="course-meta">
+                        Level: ${course.level}
+                    </div>
+                    <div class="course-meta">
+                        Instructor: ${course.instructor || "Admin"}
+                    </div>
+                    <div class="course-meta">
+                        Duration: 30 HRS
+                    </div>
+                    <div class="course-price">
+                        ₹ ${course.price}
+                    </div>
+                    <button type="button" onclick="enroll(${course.id})">
+                        Enroll Now
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+});
+
+
+function enroll(courseId) {
+
+    console.log("Enroll clicked:", courseId);
+
+    fetch("/api/enroll/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + localStorage.getItem("access")
+        },
+        body: JSON.stringify({
+            course: courseId
+        })
+    })
+    .then(response => {
+        return response.json().then(data => {
+            return { status: response.status, body: data };
+        });
+    })
+    .then(result => {
+
+        if (result.status === 201) {
+            alert("Enrolled successfully!");
+        } else if (result.status === 401) {
+            alert("Login expired. Please login again.");
+            localStorage.removeItem("access");
+            window.location.href = "/";
+        } else {
+            alert(result.body.detail || "Enrollment failed.");
+        }
+
+    })
+    .catch(error => {
+        console.log(error);
+        alert("Something went wrong.");
+    });
+}
+
+
+function logout() {
+    localStorage.removeItem("access");
+    window.location.href = "/";
+}
+
+</script>
+
+</body>
+</html>

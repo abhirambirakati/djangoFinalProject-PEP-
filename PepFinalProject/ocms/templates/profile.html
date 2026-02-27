@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <a href="/dashboard-page/">Dashboard</a>
+        <a href="/courses-page/">Courses</a>
+        <a href="/profile-page/" class="active">Profile</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+        <h2>My Profile</h2>
+
+        <!-- Profile Info -->
+        <div class="card" id="profile-info">
+            Loading profile...
+        </div>
+
+        <h2 style="margin-top:40px;">Registered Courses</h2>
+
+        <!-- Registered Courses -->
+        <div id="registered-courses"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+// Redirect if not logged in
+if (!localStorage.getItem("access")) {
+    window.location.href = "/";
+}
+
+// ----------------------
+// Fetch Profile Info
+// ----------------------
+fetch("/api/auth/profile/", {
+    headers: {
+        "Authorization": "Bearer " + localStorage.getItem("access")
+    }
+})
+.then(res => res.json())
+.then(data => {
+
+    document.getElementById("profile-info").innerHTML = `
+        <p><strong>Name:</strong> ${data.full_name}</p>
+        <p><strong>Email:</strong> ${data.email}</p>
+        <p><strong>Role:</strong> ${data.role}</p>
+    `;
+});
+
+
+// ----------------------
+// Fetch Registered Courses
+// ----------------------
+fetch("/api/my-courses/", {
+    headers: {
+        "Authorization": "Bearer " + localStorage.getItem("access")
+    }
+})
+.then(res => res.json())
+.then(data => {
+
+    let container = document.getElementById("registered-courses");
+    container.innerHTML = "";
+
+    if (!data || data.length === 0) {
+        container.innerHTML = `
+            <div class="card" style="text-align:center; color:gray;">
+                <p><strong>No courses registered</strong></p>
+            </div>
+        `;
+        return;
+    }
+
+    data.forEach(item => {
+        container.innerHTML += `
+            <div class="card">
+                <p><strong>Course ID:</strong> ${item.course}</p>
+                <p><strong>Status:</strong> ${item.status}</p>
+            </div>
+        `;
+    });
+});
+
+function logout() {
+    localStorage.removeItem("access");
+    window.location.href = "/";
+}
+
+</script>
+
+</body>
+</html>
